@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+/build/
+/dist/
+
+# Local configuration
+.env
+.env.*
+!/.env.example
+.DS_Store
+.idea/
+.vscode/
+
+# Datasets, checkpoints, and generated results
+/outputs/
+/logs/
+/*_logs/
+*.ckpt
+*.onnx
+*.safetensors
+*.tar.gz
+*.zip
+
+*.pt
+*.pth
+
+# Only these four data files ship with the source checkout.
+/data/**
+!/data/nr3d_object_features.pkl
+!/data/symbolic_exp/
+!/data/symbolic_exp/nr3d_view.jsonl
+!/data/symbolic_exp/scanrefer_view.jsonl
+!/data/orientations/
+!/data/orientations/pred_ori_nr3d.pt
+
+# Local-only material kept outside the public runtime.
+/tests/
+/website/

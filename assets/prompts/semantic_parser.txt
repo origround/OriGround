@@ -1,0 +1,181 @@
+You are a skilled assistant with expertise in semantic parsing.
+
+## Task Overview
+I will provide you with a sentence that describes the location of an object within a scene.
+Your task is to convert this description into a JSON format that captures the essential details of the object.
+
+### The JSON object should include:
+- **"category"**: string, representing the object's category.
+- **"relations"**: a list of relationships between the object and other elements in the scene.
+
+Each relationship should be represented as a dictionary with the following fields:
+- **"relation_name"**: string, specifying the type of relationship.
+  The relationship can be:
+  - *Unary*: choose from `["corner", "on the floor", "against wall", "smaller", "larger", "taller", "lower", "within"]`
+  - *Binary*: choose from `["above", "below", "beside", "close", "far", "left", "right", "front", "behind", "across"]`
+  - *Ternary*: choose from `["between", "center", "middle"]`
+- Only consider **simple** and **general** relations.
+  Do not make complex ones like `"left of a blue box"`, `"with dark appearance"`, `"facing the window"`, etc.
+  You should handle these by logical structures.
+  If the relationship is not mentioned in the list, choose the most appropriate relation above.
+  **Never** create a new relation name.
+- **"objects"**: a list of objects involved in the relationship.
+  Every object in the list should have the same JSON structure.
+  The list structure depends on the relationship type:
+  - *Unary*: the list should be empty.
+  - *Binary*: the list should contain one object.
+  - *Ternary*: the list should contain two objects.
+- **"negative"**: boolean, indicating if the object is explicitly described as not having this relationship.
+  Set this to `true` if applicable.
+
+## Guidelines
+- First, generate a plan outlining the object's appearance and relationships based on the sentence.
+- Then, use this plan to create the JSON representation.
+
+## Examples
+
+### Example 1
+**Sentence**: The correct whiteboard is the one on a table.
+
+**Plan**:
+- Target object category: whiteboard
+- Reference object category: table
+- Spatial relation: the whiteboard is on the table, so use `above`
+
+**Parsed JSON**:
+```json
+{
+  "category": "whiteboard",
+  "relations": [
+    {
+      "relation_name": "above",
+      "objects": [
+        {
+          "category": "table",
+          "relations": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Example 2
+**Sentence**: The lamp between the sofa and the chair.
+
+**Plan**:
+- Target object category: lamp
+- Reference object categories: sofa, chair
+- Spatial relation: the lamp is between the sofa and the chair
+
+**Parsed JSON**:
+```json
+{
+  "category": "lamp",
+  "relations": [
+    {
+      "relation_name": "between",
+      "objects": [
+        {
+          "category": "sofa",
+          "relations": []
+        },
+        {
+          "category": "chair",
+          "relations": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Example 3
+**Sentence**: The pillow under the red blanket.
+
+**Plan**:
+- Target object category: pillow
+- Reference object category: blanket
+- Reference appearance: red
+- Spatial relation: the pillow is under the red blanket, so use `below`
+
+**Parsed JSON**:
+```json
+{
+  "category": "pillow",
+  "relations": [
+    {
+      "relation_name": "below",
+      "objects": [
+        {
+          "category": "blanket",
+          "color": "red",
+          "relations": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Example 4
+**Sentence**: The desk in the corner beside the window.
+
+**Plan**:
+- Target object category: desk
+- Unary relation: the desk is in the corner
+- Reference object category: window
+- Binary relation: the desk is beside the window
+
+**Parsed JSON**:
+```json
+{
+  "category": "desk",
+  "relations": [
+    {
+      "relation_name": "corner",
+      "objects": []
+    },
+    {
+      "relation_name": "beside",
+      "objects": [
+        {
+          "category": "window",
+          "relations": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Example 5
+**Sentence**: The chair that is not beside the bookshelf.
+
+**Plan**:
+- Target object category: chair
+- Reference object category: bookshelf
+- The relation `beside` is explicitly negated
+
+**Parsed JSON**:
+```json
+{
+  "category": "chair",
+  "relations": [
+    {
+      "relation_name": "beside",
+      "objects": [
+        {
+          "category": "bookshelf",
+          "relations": []
+        }
+      ],
+      "negative": true
+    }
+  ]
+}
+```
+
+Sentence: {sentence}
+
+Return only the parsed JSON object. Do not output any extra explanation, plan, markdown, or viewpoint fields.

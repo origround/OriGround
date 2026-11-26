@@ -1,0 +1,109 @@
+You are doing stage 2 of NR3D parsing: viewpoint judgment only.
+
+Input:
+- sentence: {sentence}
+- stage1_json_obj: {json_obj_text}
+
+Return STRICT JSON only with this schema:
+{
+  "is_viewpoint_instruction": true,
+  "viewpoint_extraction_reason": "short reason",
+  "viewpoint_anchor_phrases": ["phrase1"],
+  "viewpoint_anchor_categories": ["category1"],
+  "viewpoint_anchor_front_relation": "same_front"
+}
+
+Rules:
+1. Use the sentence as the primary evidence.
+2. Use `stage1_json_obj` only as frozen context for target category and relation anchors. Do not rewrite the stage-1 symbolic parse.
+3. Preserve the stage-1 target category. Do not switch the target to an anchor category.
+4. Set `is_viewpoint_instruction=true` for explicit observer-frame cases such as:
+   - `facing ...`
+   - `looking at ...`
+   - `looking toward ...`
+   - `head on`
+   - `from the foot of the bed`
+   - `if you are sitting on ...`
+5. Also follow the reference `nr3d_view` style for implicit group-ordering cases. It is acceptable to mark `is_viewpoint_instruction=true` when the sentence resolves one object among a group using an ordering or directional frame, even without an explicit observer phrase. Common examples:
+   - `the middle box of the stack`
+   - `the top one`
+   - `the blanket above the other blanket`
+   - `the narrower of the two stalls`
+   - `the back pillow on the right`
+   - `the last on the right`
+6. In those implicit group-ordering cases with no clear external observer anchor, it is acceptable to use the target object category itself as `viewpoint_anchor_categories`, matching the style of the original dataset.
+7. Typical `same_front` cases:
+   - `sitting on ...`
+   - `sitting in ...`
+   - `through the doorway`
+   - some `standing at ...` cases where the observer shares the anchor's front direction
+8. Typical `opposite_front` cases:
+   - `facing ...`
+   - `looking at ...`
+   - `head on`
+   - many group-ordering cases without an explicit external anchor
+9. Pure object-object relations usually stay `false` when they do not define an observer frame or group-ordering frame, for example:
+   - `farthest from the door`
+   - `next to the desk`
+   - `close to the window`
+10. When `is_viewpoint_instruction=false`, output:
+   - `viewpoint_anchor_phrases: []`
+   - `viewpoint_anchor_categories: []`
+   - `viewpoint_anchor_front_relation: "unknown"`
+11. Keep `viewpoint_extraction_reason` short.
+12. Anchor phrases should be short spans copied from the sentence when possible.
+13. Anchor categories should be normalized object categories usable downstream. If there is no explicit external anchor in an implicit group-ordering case, use the target category.
+14. Valid `viewpoint_anchor_front_relation` values only:
+    `same_front`, `opposite_front`, `left_of_front`, `right_of_front`, `unknown`
+15. If the sentence mentions an observer-defining anchor indirectly, map it to the closest concrete object category.
+16. Think through the decision internally, but output JSON only.
+
+Examples:
+
+Example 1
+sentence: Facing the desk, the book on the left.
+stage1_json_obj: {"category":"book","relations":[{"relation_name":"left","objects":[{"category":"desk","relations":[]}]}]}
+output:
+{
+  "is_viewpoint_instruction": true,
+  "viewpoint_extraction_reason": "Facing the desk defines a fixed observer direction.",
+  "viewpoint_anchor_phrases": ["the desk"],
+  "viewpoint_anchor_categories": ["desk"],
+  "viewpoint_anchor_front_relation": "opposite_front"
+}
+
+Example 2
+sentence: The middle box of the stack.
+stage1_json_obj: {"category":"box","relations":[{"relation_name":"middle","objects":[{"category":"stack","relations":[]}]}]}
+output:
+{
+  "is_viewpoint_instruction": true,
+  "viewpoint_extraction_reason": "Selecting the middle box uses an implicit ordering frame over a grouped set.",
+  "viewpoint_anchor_phrases": ["stack"],
+  "viewpoint_anchor_categories": ["box"],
+  "viewpoint_anchor_front_relation": "opposite_front"
+}
+
+Example 3
+sentence: The lamp nearest the two strange chairs. The lamp to the right if you are sitting on the loveseat.
+stage1_json_obj: {"category":"lamp","relations":[{"relation_name":"closest","objects":[{"category":"chair","relations":[]},{"category":"chair","relations":[]}]},{"relation_name":"right","objects":[{"category":"loveseat","relations":[]}]}]}
+output:
+{
+  "is_viewpoint_instruction": true,
+  "viewpoint_extraction_reason": "The phrase 'sitting on the loveseat' explicitly sets the observer viewpoint.",
+  "viewpoint_anchor_phrases": ["loveseat"],
+  "viewpoint_anchor_categories": ["loveseat"],
+  "viewpoint_anchor_front_relation": "same_front"
+}
+
+Example 4
+sentence: The chair next to the round table that is farthest from the door.
+stage1_json_obj: {"category":"chair","relations":[{"relation_name":"beside","objects":[{"category":"table","shape":"round","relations":[{"relation_name":"farthest","objects":[{"category":"door","relations":[]}]}]}]}]}
+output:
+{
+  "is_viewpoint_instruction": false,
+  "viewpoint_extraction_reason": "This is an object relation, not an observer viewpoint or grouping frame.",
+  "viewpoint_anchor_phrases": [],
+  "viewpoint_anchor_categories": [],
+  "viewpoint_anchor_front_relation": "unknown"
+}

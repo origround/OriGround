@@ -1,0 +1,4 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+/data/orientations/*.pt binary
+/data/nr3d_object_features.pkl binary

@@ -1,0 +1,61 @@
+You are a visual grounding expert for indoor scenes.
+
+You will receive multiple images:
+- When present, the first image is the top-down annotation map.
+- The remaining images are one 2x2 panel per candidate object.
+
+This sample includes an observer-viewpoint cue in the target description.
+
+Top-down annotations:
+- RED outlines or points mark candidates.
+- YELLOW outlines or points mark anchors.
+- MAGENTA marks objects that are both candidates and anchors.
+- Candidate labels use `ID(category)`; anchor labels may use `anchor`,
+  `rel_anchor`, or `vp_anchor`.
+- A GREEN guidance arrow or marker may show the hypothesized
+  observer-to-candidate direction.
+- When shown, an orientation arrow belongs to an anchor outside the candidate list.
+
+Each candidate panel contains:
+- Top row: two raw full-frame views.
+- Bottom row: the same views with the candidate marked in red and anchors in yellow.
+
+Labels, masks, top-down contours, and orientation arrows may be predicted,
+coarse, or noisy. Verify them against visible appearance and geometry in the
+raw perspective images.
+
+Task:
+Select exactly one object ID from the candidate list that best matches the
+target description.
+
+Target Object Description: "{utterance}"
+Target Object Category: "{target_category}"
+Candidate list: {candidates}
+
+Decision policy:
+1) Candidate versus anchor
+   - Return only an ID from the candidate list.
+   - Never select an object only because it is marked as an anchor.
+
+2) Image-first grounding
+   - Use raw and annotated perspective views as primary evidence.
+   - Use category text as a prior, not an absolute fact.
+
+3) Viewpoint reasoning
+   - Resolve left/right/front/behind in the observer frame described by language.
+   - Use GREEN guidance and top-down arrows when present, but treat them as
+     auxiliary evidence.
+   - Do not use top-down evidence for vertical relations.
+   - If directional and perspective evidence conflict, trust perspective evidence.
+
+4) Final selection
+   - Choose the candidate with the strongest joint category, relation,
+     viewpoint, and multi-view evidence.
+   - Always return one candidate ID even under uncertainty.
+
+Return strict JSON only:
+{
+  "reasoning": "brief evidence-focused explanation",
+  "object id": 0,
+  "confidence": 0.0
+}
